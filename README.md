@@ -49,6 +49,10 @@ Then open http://localhost:8000.
 - `map3d.js`, `map.js`: the campus
 - `walk.js`: walking around in it
 
+## License
+
+[MIT](LICENSE)
+
 ## Third-party
 
 - [three.js](https://threejs.org), MIT, bundled in `three-188c.min.js`, see `three-LICENSE.txt`
