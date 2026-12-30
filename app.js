@@ -205,24 +205,7 @@ async function shrink(p) {
     p.url = URL.createObjectURL(p.blob);
   } finally { URL.revokeObjectURL(raw); }
 }
-function put(p, host) {
-  return new Promise((ok, no) => {
-    const x = p.xhr = new XMLHttpRequest();
-    x.open("POST", "/api/pic?" + new URLSearchParams({ w: p.w, h: p.h, host: host || "" }));
-    x.setRequestHeader("X-Mat", "1");
-    x.setRequestHeader("Content-Type", "image/jpeg");
-    x.timeout = 180000;
-    x.upload.onprogress = (e) => { if (e.lengthComputable) { p.pct = e.loaded / e.total; p.paint?.(); } };
-    x.onload = () => {
-      let d = {};
-      try { d = JSON.parse(x.responseText); } catch (_) {  }
-      if (x.status === 200 && d.name) ok(d.name);
-      else { if (x.status === 401) { paired = false; route(); } no(new Error(d.error || `Server error (${x.status})`)); }
-    };
-    x.onerror = x.ontimeout = x.onabort = () => no(new Error("Network lost"));
-    x.send(p.blob);
-  });
-}
+async function put(p) { return `${rid()}-${p.w}x${p.h}.jpg`; }
 function upload(p, host) {
   Object.assign(p, { state: "up", pct: 0, err: "" });
   p.done = (async () => {

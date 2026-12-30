@@ -1,6 +1,6 @@
 "use strict";
 {
-  const W = window.WORLD, real = window.fetch.bind(window), born = Date.now() / 1000, now = () => Date.now() / 1000;
+  const W = window.WORLD, born = Date.now() / 1000, now = () => Date.now() / 1000;
   const pick = (l) => l[Math.floor(Math.random() * l.length)], iso = (t = now()) => new Date(t * 1000).toISOString(), hex = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("");
   const talk = (r, t, at) => ({ r, t, cut: false, at: iso(at) });
   const tools = (at, ...l) => ({ r: "tools", at: iso(at), list: l });
@@ -30,8 +30,8 @@
   }
   const set = (s, state, text, fresh = false) => { Object.assign(s, { state, text, fresh, t: now(), live: state === "working" ? "busy" : "idle" }); s.sig++; };
   const say = (s, item) => { s.items.push(item); s.sig++; };
-  function answer(s, text) {
-    say(s, talk("me", text)); set(s, "working", "Thinking about what you said"); s.mine = true;
+  function answer(s, text, pics) {
+    say(s, pics?.length ? { ...talk("me", text), pics } : talk("me", text)); set(s, "working", "Thinking about what you said"); s.mine = true;
     setTimeout(() => {
       say(s, tools(now(), "Read  README.md", "Edit  src/main.js", "Bash  npm test"));
       setTimeout(() => { const r = reply(s, text); say(s, talk("claude", r)); set(s, "blocked", r); s.mine = false; }, 2200 + Math.random() * 2500);
@@ -71,16 +71,16 @@
   };
   const POST = {
     seats: (b) => { for (const r of b.rooms) { const l = seats[`${r.host}\n${r.dir}`] ??= {}; for (const [id, [n]] of Object.entries(r.seats)) { for (const [k, v] of Object.entries(l)) if (k !== id && v[0] === n) delete l[k]; l[id] = [n, 0]; } } return { seats }; },
-    reply: (b) => { const s = find(b); if (!s) throw [404, "This one has gone home"]; answer(s, b.text); return { ok: true, confirmed: true }; },
+    reply: (b) => { const s = find(b); if (!s) throw [404, "This one has gone home"]; answer(s, b.text, b.pics); return { ok: true, confirmed: true }; },
     new: (b) => { const r = W.hosts.find((h) => h.name === b.host)?.rooms.find((r) => r.dir === b.dir), s = { host: b.host, id: hex(), name: b.name, project: r?.name || "", dir: b.dir, state: "working", fresh: false, text: "Just arrived", t: now(), worktree: "", sig: 1, live: "busy", items: [], mine: true };
-      S.push(s); if (b.seat != null) (seats[`${b.host}\n${b.dir}`] ??= {})[s.id] = [b.seat, 0]; setTimeout(() => answer(s, b.task), 6000); return { ok: true, id: s.id }; },
+      S.push(s); if (b.seat != null) (seats[`${b.host}\n${b.dir}`] ??= {})[s.id] = [b.seat, 0]; setTimeout(() => answer(s, b.task, b.pics), 6000); return { ok: true, id: s.id }; },
     stop: (b) => { const s = find(b); if (s) set(s, "done", "Stopped"); return { ok: true }; },
     remove: (b) => { const s = find(b); if (s) S.splice(S.indexOf(s), 1); return { ok: true }; },
     note: (b) => { const s = find(b); if (s) s.note = b.text || ""; return { ok: true }; },
   };
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "Content-Type": "application/json" } });
   window.fetch = async (url, o = {}) => {
-    const u = new URL(typeof url === "string" ? url : url.url, location.href), m = /\/api\/(\w+)$/.exec(u.pathname); if (!m) return real(url, o);
+    const u = new URL(typeof url === "string" ? url : url.url, location.href), m = /\/api\/(\w+)$/.exec(u.pathname); if (!m) return out({}, 404);
     try {
       if (m[1] === "bgm") return out({}, 404);
       const f = (o.method === "POST" ? POST : GET)[m[1]];
